@@ -35,6 +35,6 @@
       <Label text="Press Back to return" width="1920" translation="[0,960]" horizAlign="center" color="0x999999FF" />
     </Group>
     <Timer id="tick" repeat="true" duration="1" />
-    <Timer id="loadTimeout" repeat="false" duration="3" />
+    <Timer id="loadTimeout" repeat="false" duration="5" />
   </children>
 </component>
