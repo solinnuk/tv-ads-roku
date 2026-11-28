@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Network calls for SolinnAds, off the render thread. -->
+<component name="SolinnAdsTask" extends="Task">
+  <interface>
+    <field id="mode" type="string" />
+    <field id="url" type="string" />
+    <field id="body" type="string" />
+    <field id="status" type="integer" />
+    <field id="text" type="string" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/SolinnAds/SolinnAdsTask.brs" />
+</component>

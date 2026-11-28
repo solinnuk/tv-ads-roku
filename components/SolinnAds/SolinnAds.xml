@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- TV House Ads for Roku. Add one <SolinnAds id="ads" /> as the last child of your Scene. -->
+<component name="SolinnAds" extends="Group">
+  <interface>
+    <field id="appKey" type="string" />
+    <field id="tier" type="string" value="free" />
+    <field id="kids" type="boolean" value="false" />
+    <field id="sandboxKey" type="string" />
+    <field id="endpoint" type="string" value="https://ads.solinn.uk" />
+    <field id="installedApps" type="array" />
+    <!-- Set to launch, menu, pause, level_complete, game_over, idle or gameplay. -->
+    <field id="moment" type="string" alwaysNotify="true" onChange="onMoment" />
+    <!-- true when an advert showed, false when nothing did (always set, within about 1.5 s on a hang). -->
+    <field id="result" type="boolean" alwaysNotify="true" />
+    <!-- Set when the viewer presses OK on an upgrade advert. Observe it and open your premium screen. -->
+    <field id="upgrade" type="boolean" alwaysNotify="true" />
+    <field id="hideAd" type="boolean" alwaysNotify="true" onChange="onHide" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/SolinnAds/SolinnAdsLogic.brs" />
+  <script type="text/brightscript" uri="pkg:/components/SolinnAds/SolinnAds.brs" />
+  <children>
+    <Group id="frame" visible="false">
+      <Rectangle id="scrim" width="1920" height="1080" color="0x000000B3" visible="false" />
+      <Poster id="poster" loadDisplayMode="scaleToFit" />
+      <Rectangle id="labelBg" width="56" height="32" color="0x000000CC">
+        <Label id="adLabel" text="Ad" width="56" height="32" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" />
+      </Rectangle>
+      <Label id="skip" width="420" height="40" horizAlign="right" color="0xFFFFFFFF" />
+    </Group>
+    <Group id="enlarged" visible="false">
+      <Rectangle width="1920" height="1080" color="0x000000E6" />
+      <Poster id="bigQr" width="640" height="640" translation="[640,140]" />
+      <Label id="scanText" text="Scan with your phone's camera" width="1920" translation="[0,820]" horizAlign="center" color="0xFFFFFFFF" />
+      <Label id="shortUrl" width="1920" translation="[0,880]" horizAlign="center" color="0xCCCCCCFF" />
+      <Label text="Press Back to return" width="1920" translation="[0,960]" horizAlign="center" color="0x999999FF" />
+    </Group>
+    <Timer id="tick" repeat="true" duration="1" />
+    <Timer id="loadTimeout" repeat="false" duration="3" />
+  </children>
+</component>

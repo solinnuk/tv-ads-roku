@@ -1,0 +1,120 @@
+' Unit tests for SolinnAdsLogic.brs. Run with `pnpm test` (brs interpreter).
+Sub Main()
+    m.count = 0
+    testUrl()
+    testUrlKids()
+    testUrlSandbox()
+    testParse()
+    testParseRejects()
+    testFrames()
+    testKeys()
+    testSkip()
+    print "ALL " + m.count.ToStr() + " PASSED"
+End Sub
+
+Sub check(name as String, actual as Dynamic, expected as Dynamic)
+    m.count = m.count + 1
+    if FormatJson(actual) <> FormatJson(expected) then
+        print "FAIL " + name + ": got " + FormatJson(actual) + " want " + FormatJson(expected)
+    end if
+End Sub
+
+Function baseState() as Object
+    return {
+        appKey: "quiz-roku-a1b2", tier: "premium", kids: false, sandboxKey: "",
+        endpoint: "https://ads.solinn.uk/", session: "11111111-2222-3333-4444-555555555555",
+        seconds: 42, last: "", installed: ["puzzle-roku-c3d4"],
+        deviceId: "RIDA-1", limitAdTracking: true
+    }
+End Function
+
+Sub testUrl()
+    u = SolinnAds_Url(baseState(), "menu")
+    check("url", u, "https://ads.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=menu&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&has=puzzle-roku-c3d4&device=RIDA-1&lat=1")
+    s = baseState()
+    s.last = "ad_9"
+    s.installed = []
+    s.limitAdTracking = false
+    check("url last", SolinnAds_Url(s, "pause"), "https://ads.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=pause&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&last=ad_9&device=RIDA-1")
+End Sub
+
+Sub testUrlKids()
+    s = baseState()
+    s.kids = true
+    check("kids sends no device", Instr(1, SolinnAds_Url(s, "menu"), "device="), 0)
+End Sub
+
+Sub testUrlSandbox()
+    s = baseState()
+    s.sandboxKey = "sbx_abc"
+    s.deviceId = ""
+    s.installed = []
+    check("sandbox", SolinnAds_Url(s, "game_over"), "https://ads.solinn.uk/v1/ad?app=sbx_abc&moment=game_over&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&for=quiz-roku-a1b2")
+End Sub
+
+Function body(over as Object) as String
+    a = {
+        id: "ad_1", surface: "overlay", corner: "bottom_right", imageUrl: "https://ads.solinn.uk/i/x.webp",
+        width: 1920, height: 1080, displaySeconds: 15, skippableAfterSeconds: 5, ctaLabel: "Press OK to get it",
+        action: { type: "qr", qrUrl: "https://ads.solinn.uk/q/v.png", shortUrl: "https://go.solinn.uk/x?s=k" },
+        impressionToken: "tok"
+    }
+    a.Append(over)
+    return FormatJson({ ad: a, rotateAfterSeconds: 15 })
+End Function
+
+Sub testParse()
+    ad = SolinnAds_Parse(body({}))
+    check("parse id", ad.id, "ad_1")
+    check("parse action", ad.action.type, "qr")
+    check("parse takesFocus", ad.takesFocus, true)
+    check("parse skip", ad.skippableAfterSeconds, 5)
+    corner = SolinnAds_Parse(body({ surface: "corner", width: 640, height: 360 }))
+    check("corner no focus", corner.takesFocus, false)
+    up = SolinnAds_Parse(body({ surface: "pause_panel", action: { type: "upgrade" } }))
+    check("upgrade", up.action.type, "upgrade")
+End Sub
+
+Sub testParseRejects()
+    check("bad json", SolinnAds_Parse("not json"), invalid)
+    check("empty", SolinnAds_Parse(""), invalid)
+    check("unknown surface", SolinnAds_Parse(body({ surface: "banner" })), invalid)
+    check("no token", SolinnAds_Parse(body({ impressionToken: "" })), invalid)
+    check("no ad", SolinnAds_Parse("{}"), invalid)
+End Sub
+
+Sub testFrames()
+    c = SolinnAds_Parse(body({ surface: "corner", corner: "bottom_right", width: 640, height: 360 }))
+    check("corner br", SolinnAds_Frame(c), { x: 1156, y: 656, w: 640, h: 360 })
+    c.corner = "top_left"
+    check("corner tl", SolinnAds_Frame(c), { x: 124, y: 64, w: 640, h: 360 })
+    b = SolinnAds_Parse(body({ surface: "bottom", width: 1600, height: 300 }))
+    check("bottom", SolinnAds_Frame(b), { x: 160, y: 740, w: 1600, h: 300 })
+    p = SolinnAds_Parse(body({ surface: "pause_panel", width: 640, height: 900 }))
+    check("pause", SolinnAds_Frame(p), { x: 1156, y: 90, w: 640, h: 900 })
+    check("overlay", SolinnAds_Frame(SolinnAds_Parse(body({}))), { x: 0, y: 0, w: 1920, h: 1080 })
+    check("qr overlay", SolinnAds_QrBox("overlay"), { x: 1412, y: 632, w: 360, h: 360 })
+End Sub
+
+Sub testKeys()
+    ad = SolinnAds_Parse(body({}))
+    ' Before the skip time Back does nothing; OK always opens the QR.
+    check("back early", SolinnAds_OnKey(ad, "back", 2, false), "none")
+    check("back late", SolinnAds_OnKey(ad, "back", 5, false), "dismiss")
+    check("ok qr", SolinnAds_OnKey(ad, "OK", 0, false), "cta")
+    check("ok when enlarged", SolinnAds_OnKey(ad, "OK", 0, true), "none")
+    check("back when enlarged", SolinnAds_OnKey(ad, "back", 0, true), "shrink")
+    check("other key consumed", SolinnAds_OnKey(ad, "left", 0, false), "none")
+    corner = SolinnAds_Parse(body({ surface: "corner", width: 640, height: 360 }))
+    check("corner passes keys", SolinnAds_OnKey(corner, "OK", 9, false), "pass")
+End Sub
+
+Sub testSkip()
+    ad = SolinnAds_Parse(body({}))
+    check("skip label early", SolinnAds_SkipLabel(ad, 2), "Skip in 3")
+    check("skip label late", SolinnAds_SkipLabel(ad, 5), "Press Back to skip")
+    check("complete", SolinnAds_IsComplete(ad, 15), true)
+    check("not complete", SolinnAds_IsComplete(ad, 14), false)
+    ad.displaySeconds = invalid
+    check("no display limit", SolinnAds_IsComplete(ad, 9999), false)
+End Sub
