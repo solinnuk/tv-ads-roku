@@ -1,20 +1,63 @@
 # TV House Ads · Roku SDK
 
-A SceneGraph component. Copy `components/SolinnAds/` into your channel and add it as the last child of your Scene.
+A SceneGraph component that shows your TV House Ads adverts in a Roku channel. Roku has no package manager, so you add the SDK by copying one folder into your channel.
+
+## Install
+
+1. Get the SDK: clone this repository, or download a release from the Releases page (pick the newest `v` tag).
+2. Copy `components/SolinnAds/` into your channel's `components/` folder, so the files end up at `pkg:/components/SolinnAds/`.
+3. Add one `SolinnAds` node as the last child of your main Scene, so adverts draw on top.
+
+## Use
+
+Your app key and sandbox key are on the app's **Integration** tab in the dashboard.
 
 ```xml
 <SolinnAds id="ads" appKey="your-app-key" />
 ```
 
+Or create it in code, in your scene's `init()`:
+
 ```brightscript
-m.ads = m.top.findNode("ads")
-m.ads.observeField("upgrade", "openPremium")
+m.ads = m.top.createChild("SolinnAds")
+m.ads.appKey = "your-app-key"
+m.ads.tier = "free"                          ' or "premium"
+' Testing? m.ads.sandboxKey = "sbx_..."
+m.ads.observeField("upgrade", "openPremium") ' viewer pressed OK on an upgrade advert
 m.ads.observeField("result", "onAdResult")   ' true if an advert showed
-m.ads.moment = "menu"                        ' at each moment
 ```
 
-Fields: `tier` ("free" or "premium"), `kids` (true sends no RIDA), `sandboxKey`, `installedApps` (other app keys of yours on this device), `hideAd` (set true when your app leaves the screen).
+At each moment:
 
-Adverts that take focus (overlay, pause panel, screensaver) hold focus until dismissed and give it back to the node that had it. Corner and bottom adverts never take focus.
+```brightscript
+m.ads.moment = "menu"   ' launch, menu, pause, level_complete, game_over, idle or gameplay
+```
 
-Unit tests for the logic run in the `brs` interpreter: `pnpm test`. Certification on a real Roku device is still to do; see docs/SDK-CERTIFICATION.md.
+The component is configured through fields, not functions:
+
+| Field | Meaning |
+| --- | --- |
+| `appKey` | Your app key. Required. |
+| `tier` | `"free"` or `"premium"`. |
+| `kids` | `true` sends no RIDA. |
+| `sandboxKey` | Set while testing: always returns a test advert marked "Sandbox", never counted in Insights or your quota. Clear it to go live. |
+| `installedApps` | Other app keys of yours installed on this device. |
+| `moment` | Set at each moment to request an advert. |
+| `result` | Set by the SDK: `true` if an advert showed, `false` if nothing did (always set, within about 1.5 s). |
+| `upgrade` | Set by the SDK when the viewer presses OK on an upgrade advert. |
+| `hideAd` | Set `true` when your channel leaves the screen. |
+
+Adverts that take focus (overlay, pause panel, screensaver) hold focus until dismissed and give it back to the node that had it. Corner and bottom adverts never take focus. Every failure is silent: on an error or timeout nothing shows and your channel carries on.
+
+## Status
+
+Version 1.0.0, pre-certification: the logic is unit-tested, but on-device certification is not finished yet.
+
+## Development
+
+Unit tests for the logic run in the `brs` interpreter:
+
+```sh
+pnpm install
+pnpm test
+```

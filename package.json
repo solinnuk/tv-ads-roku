@@ -5,6 +5,14 @@
   "description": "TV House Ads SceneGraph component for Roku channels.",
   "license": "UNLICENSED",
   "type": "module",
-  "scripts": { "test": "node test/run.mjs" },
-  "devDependencies": { "@rokucommunity/brs": "0.47.6" }
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "@rokucommunity/brs": "0.47.6"
+  }
 }
