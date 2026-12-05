@@ -7,6 +7,7 @@ Sub Main()
     testParse()
     testParseRejects()
     testFrames()
+    testMotion()
     testKeys()
     testSkip()
     print "ALL " + m.count.ToStr() + " PASSED"
@@ -94,6 +95,19 @@ Sub testFrames()
     check("pause", SolinnAds_Frame(p), { x: 1156, y: 90, w: 640, h: 900 })
     check("overlay", SolinnAds_Frame(SolinnAds_Parse(body({}))), { x: 0, y: 0, w: 1920, h: 1080 })
     check("qr overlay", SolinnAds_QrBox("overlay"), { x: 1412, y: 632, w: 360, h: 360 })
+End Sub
+
+Sub testMotion()
+    c = SolinnAds_Parse(body({ surface: "corner", corner: "bottom_right", width: 640, height: 360 }))
+    check("motion corner right", SolinnAds_Motion(c), { offset: [48, 0], inSeconds: 0.25, outSeconds: 0.2 })
+    c = SolinnAds_Parse(body({ surface: "corner", corner: "top_left", width: 640, height: 360 }))
+    check("motion corner left", SolinnAds_Motion(c).offset, [-48, 0])
+    b = SolinnAds_Parse(body({ surface: "bottom", width: 1600, height: 300 }))
+    check("motion bottom", SolinnAds_Motion(b).offset, [0, 48])
+    p = SolinnAds_Parse(body({ surface: "pause_panel", width: 640, height: 900 }))
+    check("motion pause", SolinnAds_Motion(p).offset, [48, 0])
+    check("motion overlay fades only", SolinnAds_Motion(SolinnAds_Parse(body({}))).offset, [0, 0])
+    check("motion screensaver fades only", SolinnAds_Motion(SolinnAds_Parse(body({ surface: "screensaver" }))).offset, [0, 0])
 End Sub
 
 Sub testKeys()

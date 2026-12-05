@@ -127,6 +127,20 @@ Function SolinnAds_Frame(ad as Object) as Object
     return { x: 0, y: 0, w: 1920, h: 1080 }
 End Function
 
+' How an advert moves in and out: it slides "offset" px in from the nearest edge
+' while fading in, and leaves the same way. Full-screen surfaces only fade.
+Function SolinnAds_Motion(ad as Object) as Object
+    dx = 0 : dy = 0
+    if ad.surface = "corner" then
+        if ad.corner = "top_left" or ad.corner = "bottom_left" then dx = -48 else dx = 48
+    else if ad.surface = "bottom" then
+        dy = 48
+    else if ad.surface = "pause_panel" then
+        dx = 48
+    end if
+    return { offset: [dx, dy], inSeconds: 0.25, outSeconds: 0.2 }
+End Function
+
 Function SolinnAds_QrBox(surface as String) as Object
     if surface = "corner" then return { x: 356, y: 76, w: 260, h: 260 }
     if surface = "bottom" then return { x: 1320, y: 20, w: 260, h: 260 }

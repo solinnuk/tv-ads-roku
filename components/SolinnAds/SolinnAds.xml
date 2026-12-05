@@ -34,6 +34,15 @@
       <Label id="shortUrl" width="1920" translation="[0,880]" horizAlign="center" color="0xCCCCCCFF" />
       <Label text="Press Back to return" width="1920" translation="[0,960]" horizAlign="center" color="0x999999FF" />
     </Group>
+    <!-- Entrance and exit: slide in from the nearest edge while fading in (SolinnAds_Motion sets the offset and times). -->
+    <Animation id="enter" duration="0.25" easeFunction="outCubic">
+      <Vector2DFieldInterpolator id="enterMove" key="[0.0, 1.0]" keyValue="[[0.0, 0.0], [0.0, 0.0]]" fieldToInterp="frame.translation" />
+      <FloatFieldInterpolator id="enterFade" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="frame.opacity" />
+    </Animation>
+    <Animation id="leave" duration="0.2" easeFunction="inCubic">
+      <Vector2DFieldInterpolator id="leaveMove" key="[0.0, 1.0]" keyValue="[[0.0, 0.0], [0.0, 0.0]]" fieldToInterp="frame.translation" />
+      <FloatFieldInterpolator id="leaveFade" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="frame.opacity" />
+    </Animation>
     <Timer id="tick" repeat="true" duration="1" />
     <Timer id="loadTimeout" repeat="false" duration="5" />
   </children>

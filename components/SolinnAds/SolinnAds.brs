@@ -21,11 +21,20 @@ Sub init()
     m.tick.observeField("fire", "onTick")
     m.loadTimeout.observeField("fire", "onLoadTimeout")
     m.poster.observeField("loadStatus", "onLoadStatus")
+    m.enter = m.top.findNode("enter")
+    m.enterMove = m.top.findNode("enterMove")
+    m.leave = m.top.findNode("leave")
+    m.leaveMove = m.top.findNode("leaveMove")
+    m.leaveFade = m.top.findNode("leaveFade")
+    m.leave.observeField("state", "onLeaveState")
     m.ad = invalid
     m.pending = invalid
     m.isEnlarged = false
     m.ctaSent = false
     m.prevFocus = invalid
+    ' shown: an advert is on screen and counted. leaving: the frame is still fading out after one.
+    m.shown = false
+    m.leaving = false
 End Sub
 
 Sub readOptions()
@@ -72,6 +81,7 @@ Sub onFetched()
         m.top.result = false
         return
     end if
+    clearFrame()
     m.ad = ad
     m.ctaSent = false
     m.isEnlarged = false
@@ -88,7 +98,7 @@ Sub onFetched()
 End Sub
 
 Sub onLoadStatus()
-    if m.ad = invalid or m.frame.visible then return
+    if m.ad = invalid or m.shown then return
     if m.poster.loadStatus = "ready" then
         m.loadTimeout.control = "stop"
         showAd()
@@ -100,14 +110,21 @@ Sub onLoadStatus()
 End Sub
 
 Sub onLoadTimeout()
-    if m.ad <> invalid and not m.frame.visible then
+    if m.ad <> invalid and not m.shown then
         reset()
         m.top.result = false
     end if
 End Sub
 
 Sub showAd()
+    m.shown = true
+    motion = SolinnAds_Motion(m.ad)
+    m.frame.opacity = 0
+    m.frame.translation = motion.offset
+    m.enterMove.keyValue = [motion.offset, [0, 0]]
+    m.enter.duration = motion.inSeconds
     m.frame.visible = true
+    m.enter.control = "start"
     updateSkip()
     if m.ad.takesFocus then
         m.prevFocus = focusedLeaf()
@@ -154,10 +171,23 @@ Sub report(eventType as String)
 End Sub
 
 ' eventType "" removes the advert without reporting (the app hid it).
-Sub finish(eventType as String)
+' animate false removes it at once, for when the channel itself is leaving the screen.
+Sub finish(eventType as String, animate = true as Boolean)
     if eventType <> "" then report(eventType)
     restoreFocus()
+    animate = animate and m.shown and m.ad <> invalid
+    if animate then
+        ' From here the advert is gone as far as the SDK and the app are concerned; only the picture lingers.
+        ' Set leaving first so reset() leaves the frame for the fade-out.
+        motion = SolinnAds_Motion(m.ad)
+        m.enter.control = "stop"
+        m.leaveMove.keyValue = [m.frame.translation, motion.offset]
+        m.leaveFade.keyValue = [m.frame.opacity, 0.0]
+        m.leave.duration = motion.outSeconds
+        m.leaving = true
+    end if
     reset()
+    if animate then m.leave.control = "start"
 End Sub
 
 Sub restoreFocus()
@@ -165,17 +195,32 @@ Sub restoreFocus()
     m.prevFocus = invalid
 End Sub
 
+' Clears the advert's state. The frame is cleared by clearFrame(), now or after the fade-out.
 Sub reset()
     m.tick.control = "stop"
-    m.frame.visible = false
     m.enlargedGroup.visible = false
-    m.poster.uri = ""
     m.ad = invalid
+    m.shown = false
     m.isEnlarged = false
+    if not m.leaving then clearFrame()
+End Sub
+
+Sub clearFrame()
+    m.leaving = false
+    m.enter.control = "stop"
+    m.leave.control = "stop"
+    m.frame.visible = false
+    m.frame.opacity = 1
+    m.frame.translation = [0, 0]
+    m.poster.uri = ""
+End Sub
+
+Sub onLeaveState()
+    if m.leaving and m.leave.state = "stopped" then clearFrame()
 End Sub
 
 Sub onHide()
-    if m.ad <> invalid then finish("")
+    if m.ad <> invalid then finish("", false)
 End Sub
 
 Sub doCta()
@@ -197,7 +242,7 @@ Sub doCta()
 End Sub
 
 Function onKeyEvent(key as String, press as Boolean) as Boolean
-    if not press or m.ad = invalid or not m.frame.visible then return false
+    if not press or m.ad = invalid or not m.shown then return false
     r = SolinnAds_OnKey(m.ad, key, m.elapsed, m.isEnlarged)
     if r = "pass" then return false
     if r = "dismiss" then finish("dismiss")

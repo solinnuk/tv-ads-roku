@@ -47,7 +47,9 @@ The component is configured through fields, not functions:
 | `upgrade` | Set by the SDK when the viewer presses OK on an upgrade advert. |
 | `hideAd` | Set `true` when your channel leaves the screen. |
 
-Adverts that take focus (overlay, pause panel, screensaver) hold focus until dismissed and give it back to the node that had it. Corner and bottom adverts never take focus. Every failure is silent: on an error or timeout nothing shows and your channel carries on.
+Adverts that take focus (overlay, pause panel, screensaver) hold focus until dismissed and give it back to the node that had it. Corner and bottom adverts never take focus.
+
+Adverts slide in from the nearest edge while fading in (0.25 s), and leave the same way (0.2 s); full-screen adverts only fade. Setting `hideAd` removes the advert at once, with no animation. Every failure is silent: on an error or timeout nothing shows and your channel carries on.
 
 ## Status
 
