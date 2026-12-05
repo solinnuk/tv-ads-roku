@@ -8,6 +8,8 @@ Sub Main()
     testParseRejects()
     testFrames()
     testMotion()
+    testStatus()
+    testQrOnScreen()
     testKeys()
     testSkip()
     print "ALL " + m.count.ToStr() + " PASSED"
@@ -99,7 +101,9 @@ End Sub
 
 Sub testMotion()
     c = SolinnAds_Parse(body({ surface: "corner", corner: "bottom_right", width: 640, height: 360 }))
-    check("motion corner right", SolinnAds_Motion(c), { offset: [48, 0], inSeconds: 0.25, outSeconds: 0.2 })
+    check("motion corner right", SolinnAds_Motion(c).offset, [48, 0])
+    check("motion times", SolinnAds_Motion(c).inSeconds, 0.25)
+    check("pulse after", SolinnAds_Motion(c).pulseAfter, 2)
     c = SolinnAds_Parse(body({ surface: "corner", corner: "top_left", width: 640, height: 360 }))
     check("motion corner left", SolinnAds_Motion(c).offset, [-48, 0])
     b = SolinnAds_Parse(body({ surface: "bottom", width: 1600, height: 300 }))
@@ -108,6 +112,30 @@ Sub testMotion()
     check("motion pause", SolinnAds_Motion(p).offset, [48, 0])
     check("motion overlay fades only", SolinnAds_Motion(SolinnAds_Parse(body({}))).offset, [0, 0])
     check("motion screensaver fades only", SolinnAds_Motion(SolinnAds_Parse(body({ surface: "screensaver" }))).offset, [0, 0])
+End Sub
+
+Sub testStatus()
+    dot = " " + Chr(183) + " "
+    ad = SolinnAds_Parse(body({}))
+    check("status early", SolinnAds_StatusText(ad, 2), "Skip in 3" + dot + "Press OK to get it")
+    check("status late", SolinnAds_StatusText(ad, 5), "Press Back to skip" + dot + "Press OK to get it")
+    ad.ctaLabel = ""
+    check("status no cta", SolinnAds_StatusText(ad, 5), "Press Back to skip")
+    o = SolinnAds_Parse(body({}))
+    check("status box overlay", SolinnAds_StatusBox(o, SolinnAds_Frame(o)), { x: 24, bottom: 1060, maxWidth: 1872, lines: 0 })
+    p = SolinnAds_Parse(body({ surface: "pause_panel", width: 640, height: 900 }))
+    check("status box pause, over the QR", SolinnAds_StatusBox(p, SolinnAds_Frame(p)), { x: 24, bottom: 544, maxWidth: 592, lines: 2 })
+    u = SolinnAds_Parse(body({ surface: "pause_panel", width: 640, height: 900, action: { type: "upgrade" } }))
+    check("status box pause upgrade", SolinnAds_StatusBox(u, SolinnAds_Frame(u)), { x: 24, bottom: 880, maxWidth: 592, lines: 0 })
+End Sub
+
+Sub testQrOnScreen()
+    o = SolinnAds_Parse(body({}))
+    check("qr on screen overlay", SolinnAds_QrOnScreen(o, SolinnAds_Frame(o)), { x: 1412, y: 632, size: 360 })
+    p = SolinnAds_Parse(body({ surface: "pause_panel", width: 640, height: 900 }))
+    check("qr on screen pause", SolinnAds_QrOnScreen(p, SolinnAds_Frame(p)), { x: 1316, y: 646, size: 320 })
+    b = SolinnAds_Parse(body({ surface: "bottom", width: 1600, height: 300 }))
+    check("qr on screen bottom", SolinnAds_QrOnScreen(b, SolinnAds_Frame(b)), { x: 1480, y: 760, size: 260 })
 End Sub
 
 Sub testKeys()

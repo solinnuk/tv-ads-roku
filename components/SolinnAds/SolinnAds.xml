@@ -25,14 +25,21 @@
       <Rectangle id="labelBg" width="56" height="32" color="0x000000CC">
         <Label id="adLabel" text="Ad" width="56" height="32" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" />
       </Rectangle>
-      <Label id="skip" width="420" height="40" horizAlign="right" color="0xFFFFFFFF" />
+      <!-- Status line on adverts that take focus: skip countdown and call to action (SolinnAds_StatusBox places it). -->
+      <Group id="status" visible="false">
+        <Rectangle id="statusBg" color="0x000000B3" />
+        <Label id="statusText" translation="[14,6]" color="0xFFFFFFFF" font="font:SmallestSystemFont" />
+      </Group>
     </Group>
     <Group id="enlarged" visible="false">
-      <Rectangle width="1920" height="1080" color="0x000000E6" />
+      <!-- The backdrop and text fade in while the QR code grows out of the advert. -->
+      <Group id="enlargedBg">
+        <Rectangle width="1920" height="1080" color="0x000000E6" />
+        <Label id="scanText" text="Scan with your phone's camera" width="1920" translation="[0,820]" horizAlign="center" color="0xFFFFFFFF" />
+        <Label id="shortUrl" width="1920" translation="[0,880]" horizAlign="center" color="0xCCCCCCFF" />
+        <Label text="Press Back to return" width="1920" translation="[0,960]" horizAlign="center" color="0x999999FF" />
+      </Group>
       <Poster id="bigQr" width="640" height="640" translation="[640,140]" />
-      <Label id="scanText" text="Scan with your phone's camera" width="1920" translation="[0,820]" horizAlign="center" color="0xFFFFFFFF" />
-      <Label id="shortUrl" width="1920" translation="[0,880]" horizAlign="center" color="0xCCCCCCFF" />
-      <Label text="Press Back to return" width="1920" translation="[0,960]" horizAlign="center" color="0x999999FF" />
     </Group>
     <!-- Entrance and exit: slide in from the nearest edge while fading in (SolinnAds_Motion sets the offset and times). -->
     <Animation id="enter" duration="0.25" easeFunction="outCubic">
@@ -42,6 +49,21 @@
     <Animation id="leave" duration="0.2" easeFunction="inCubic">
       <Vector2DFieldInterpolator id="leaveMove" key="[0.0, 1.0]" keyValue="[[0.0, 0.0], [0.0, 0.0]]" fieldToInterp="frame.translation" />
       <FloatFieldInterpolator id="leaveFade" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="frame.opacity" />
+    </Animation>
+    <!-- The status line swells once, a couple of seconds in, to draw the eye to "Press OK". -->
+    <Animation id="pulse" duration="0.6" delay="2" easeFunction="inOutCubic">
+      <Vector2DFieldInterpolator id="pulseScale" key="[0.0, 0.5, 1.0]" keyValue="[[1.0, 1.0], [1.08, 1.08], [1.0, 1.0]]" fieldToInterp="status.scale" />
+    </Animation>
+    <!-- OK on a QR advert: the QR code grows from its place in the advert to the middle of the screen, and back on Back. -->
+    <Animation id="qrGrow" duration="0.3" easeFunction="outCubic">
+      <Vector2DFieldInterpolator id="qrGrowMove" key="[0.0, 1.0]" keyValue="[[0.0, 0.0], [640.0, 140.0]]" fieldToInterp="bigQr.translation" />
+      <Vector2DFieldInterpolator id="qrGrowScale" key="[0.0, 1.0]" keyValue="[[1.0, 1.0], [1.0, 1.0]]" fieldToInterp="bigQr.scale" />
+      <FloatFieldInterpolator id="qrGrowFade" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="enlargedBg.opacity" />
+    </Animation>
+    <Animation id="qrShrink" duration="0.2" easeFunction="inCubic">
+      <Vector2DFieldInterpolator id="qrShrinkMove" key="[0.0, 1.0]" keyValue="[[640.0, 140.0], [0.0, 0.0]]" fieldToInterp="bigQr.translation" />
+      <Vector2DFieldInterpolator id="qrShrinkScale" key="[0.0, 1.0]" keyValue="[[1.0, 1.0], [1.0, 1.0]]" fieldToInterp="bigQr.scale" />
+      <FloatFieldInterpolator id="qrShrinkFade" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="enlargedBg.opacity" />
     </Animation>
     <Timer id="tick" repeat="true" duration="1" />
     <Timer id="loadTimeout" repeat="false" duration="5" />
