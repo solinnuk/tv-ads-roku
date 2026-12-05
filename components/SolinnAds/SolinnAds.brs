@@ -5,12 +5,18 @@ Sub init()
     m.state = {
         appKey: "", tier: "free", kids: false, sandboxKey: "", endpoint: "https://ads.solinn.uk",
         session: di.GetRandomUUID(), seconds: 0, last: "", installed: [],
-        deviceId: "", limitAdTracking: false
+        deviceId: "", limitAdTracking: false, animated: false
     }
+    ' animatable: this device has AnimatedImage (checked once; the memory check is per request).
+    m.model = di.GetModel()
+    m.animatable = CreateObject("roSGNode", "AnimatedImage") <> invalid
     m.launched = CreateObject("roTimespan")
     m.frame = m.top.findNode("frame")
     m.scrim = m.top.findNode("scrim")
     m.poster = m.top.findNode("poster")
+    m.motionLayer = m.top.findNode("motionLayer")
+    m.qr = m.top.findNode("qr")
+    m.anim = invalid
     m.labelBg = m.top.findNode("labelBg")
     m.status = m.top.findNode("status")
     m.statusBg = m.top.findNode("statusBg")
@@ -69,7 +75,15 @@ Sub readOptions()
         m.state.limitAdTracking = di.IsRIDADisabled()
         m.state.deviceId = di.GetRIDA()
     end if
+    m.state.animated = m.animatable and SolinnAds_CanAnimate(m.model, memoryPercent())
 End Sub
+
+' How much of the app's memory limit is in use, or 0 where the device can't say.
+Function memoryPercent() as Integer
+    mon = CreateObject("roAppMemoryMonitor")
+    if mon = invalid then return 0
+    return mon.GetMemoryLimitPercent()
+End Function
 
 Sub onMoment()
     if m.ad <> invalid or m.pending <> invalid or m.top.appKey = "" then
@@ -123,8 +137,63 @@ Sub onFetched()
         m.statusText.maxLines = 0
     end if
     m.scrim.visible = ad.surface = "overlay" or ad.surface = "screensaver"
+    if ad.format = "animated" and ad.action.type = "qr" then
+        q = SolinnAds_QrOnScreen(ad, f)
+        m.qr.translation = [q.x, q.y]
+        m.qr.width = q.size
+        m.qr.height = q.size
+        m.qr.uri = ad.action.qrUrl
+        m.qr.visible = true
+    end if
+    ' Memory may have risen since the request; then the still is enough.
+    if ad.animation <> invalid and m.animatable and SolinnAds_CanAnimate(m.model, memoryPercent()) then startAnimation(ad, f)
     m.poster.uri = ad.imageUrl
     m.loadTimeout.control = "start"
+End Sub
+
+' The animation downloads alongside the still and covers it from its first frame. The still is what
+' counts for the impression, so a slow or failed animation never holds the advert up.
+Sub startAnimation(ad as Object, f as Object)
+    anim = CreateObject("roSGNode", "AnimatedImage")
+    if anim = invalid then return
+    anim.translation = [f.x, f.y]
+    anim.width = f.w
+    anim.height = f.h
+    anim.loadWidth = f.w
+    anim.loadHeight = f.h
+    anim.loadDisplayMode = "scaleToFit"
+    anim.mimeType = ad.animation.mimeType
+    anim.visible = false
+    anim.observeField("state", "onAnimState")
+    anim.uri = ad.animation.url
+    m.motionLayer.appendChild(anim)
+    m.anim = anim
+    m.animPlaying = false
+    m.animLoops = 0
+End Sub
+
+Sub onAnimState()
+    if m.anim = invalid or m.ad = invalid or m.ad.animation = invalid then return
+    nextStep = SolinnAds_AnimationStep(m.anim.state, m.animPlaying, m.animLoops, m.ad.animation.loops)
+    if nextStep = "show" then
+        m.animPlaying = true
+        m.anim.visible = true
+    else if nextStep = "fallback" then
+        removeAnimation()
+    else if nextStep = "again" then
+        m.animLoops = m.animLoops + 1
+        m.anim.control = "play"
+    else if nextStep = "hold" then
+        m.animPlaying = false
+    end if
+End Sub
+
+Sub removeAnimation()
+    if m.anim = invalid then return
+    m.anim.unobserveField("state")
+    m.anim.control = "pause"
+    m.motionLayer.removeChild(m.anim)
+    m.anim = invalid
 End Sub
 
 Sub onLoadStatus()
@@ -155,6 +224,7 @@ Sub showAd()
     m.enter.duration = motion.inSeconds
     m.frame.visible = true
     m.enter.control = "start"
+    if m.anim <> invalid then m.anim.control = "play"
     updateStatus()
     if m.ad.takesFocus and m.ad.ctaLabel <> "" then
         m.pulse.delay = motion.pulseAfter
@@ -264,6 +334,9 @@ Sub clearFrame()
     m.frame.opacity = 1
     m.frame.translation = [0, 0]
     m.poster.uri = ""
+    removeAnimation()
+    m.qr.visible = false
+    m.qr.uri = ""
 End Sub
 
 Sub onLeaveState()

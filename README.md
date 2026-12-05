@@ -51,6 +51,12 @@ Adverts that take focus (overlay, pause panel, screensaver) hold focus until dis
 
 Adverts slide in from the nearest edge while fading in (0.25 s), and leave the same way (0.2 s); full-screen adverts only fade. Adverts that take focus show a status line along the bottom with the skip countdown and the call to action (above the QR code on the pause panel); it pulses once, 2 s in, to draw the eye. When a viewer presses OK on a QR advert, the code grows out of the advert to the middle of the screen (0.3 s) and shrinks back when they press Back (0.2 s). Setting `hideAd` removes the advert at once, with no animation. Every failure is silent: on an error or timeout nothing shows and your channel carries on.
 
+### Animated adverts
+
+Corner, bottom and pause-panel adverts can be animated: a short animated WebP or Lottie file played with Roku's `AnimatedImage` node, up to three loops, then it holds its last frame. The SDK asks for them (`formats=image,animated`) only when the device can play them: not on the models without `AnimatedImage` (Liberty, Littlefield, Austin, Briscoe, Ft. Worth, Gilbert, Amarillo), and not while the app uses 80 % or more of its memory limit. The still image always loads first and is what counts as the impression; the animation covers it once its first frame is ready, and if the animation fails the still stays. On full-screen surfaces animated adverts show their still.
+
+Roku advises one animation on screen at a time. Avoid running your own animations while an animated advert shows.
+
 ## Status
 
 Version 1.0.0, pre-certification: the logic is unit-tested, but on-device certification is not finished yet.
