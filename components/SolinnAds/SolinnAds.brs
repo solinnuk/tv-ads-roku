@@ -3,7 +3,7 @@
 Sub init()
     di = CreateObject("roDeviceInfo")
     m.state = {
-        appKey: "", tier: "free", kids: false, sandboxKey: "", endpoint: "https://ads.solinn.uk",
+        appKey: "", tier: "free", kids: false, sandboxKey: "", endpoint: "https://tvapi.solinn.uk",
         session: di.GetRandomUUID(), seconds: 0, last: "", installed: [],
         deviceId: "", limitAdTracking: false
     }

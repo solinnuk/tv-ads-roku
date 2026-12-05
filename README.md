@@ -47,11 +47,21 @@ The component is configured through fields, not functions:
 | `upgrade` | Set by the SDK when the viewer presses OK on an upgrade advert. |
 | `hideAd` | Set `true` when your channel leaves the screen. |
 
-Adverts that take focus (overlay, pause panel, screensaver) hold focus until dismissed and give it back to the node that had it. Corner and bottom adverts never take focus. Every failure is silent: on an error or timeout nothing shows and your channel carries on.
+Adverts that take focus (overlay, pause panel) hold focus until dismissed and give it back to the node that had it. Corner and bottom adverts never take focus. Every failure is silent: on an error or timeout nothing shows and your channel carries on.
+
+## Roku certification
+
+**Declare this SDK when you submit your channel.** Roku requires partners to disclose every non-Roku SDK or library that inserts video, audio or banner adverts, and may approve or refuse it (Roku advertising requirements, ADS 1.1). In the submission, say that the channel uses the TV House Ads SDK from SOLINN CLOUD LTD to show still-image adverts for your own apps, served from `tvapi.solinn.uk`, with no third-party demand and no video.
+
+Other rules this SDK follows for you:
+
+- No screensaver. Roku only allows screensavers in standalone screensaver apps (certification 4.5), so the server never sends the `screensaver` surface to Roku apps.
+- No deprecated network calls: the SDK doesn't use `InitClientCertificates()`, which Roku's Static Analysis blocks from 1 April 2027.
+- Back returns focus to your channel, and every failure is silent.
 
 ## Status
 
-Version 1.0.0, pre-certification: the logic is unit-tested, but on-device certification is not finished yet.
+Version 1.0.1, pre-certification: the logic is unit-tested, but on-device certification is not finished yet.
 
 ## Development
 
