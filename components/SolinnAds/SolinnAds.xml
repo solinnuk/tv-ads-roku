@@ -22,6 +22,10 @@
     <Group id="frame" visible="false">
       <Rectangle id="scrim" width="1920" height="1080" color="0x000000B3" visible="false" />
       <Poster id="poster" loadDisplayMode="scaleToFit" />
+      <!-- Animated adverts: the AnimatedImage goes here, over the still (created in code, so older models never see it). -->
+      <Group id="motionLayer" />
+      <!-- Animated adverts carry no QR code in the picture, so it's drawn here at the advert's qrBox. -->
+      <Poster id="qr" visible="false" />
       <Rectangle id="labelBg" width="56" height="32" color="0x000000CC">
         <Label id="adLabel" text="Ad" width="56" height="32" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" />
       </Rectangle>

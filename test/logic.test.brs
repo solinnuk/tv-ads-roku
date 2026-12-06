@@ -10,6 +10,11 @@ Sub Main()
     testMotion()
     testStatus()
     testQrOnScreen()
+    testUrlFormats()
+    testAnimated()
+    testAnimatedFallsBack()
+    testCanAnimate()
+    testAnimationSteps()
     testKeys()
     testSkip()
     print "ALL " + m.count.ToStr() + " PASSED"
@@ -27,7 +32,7 @@ Function baseState() as Object
         appKey: "quiz-roku-a1b2", tier: "premium", kids: false, sandboxKey: "",
         endpoint: "https://tvapi.solinn.uk/", session: "11111111-2222-3333-4444-555555555555",
         seconds: 42, last: "", installed: ["puzzle-roku-c3d4"],
-        deviceId: "RIDA-1", limitAdTracking: true
+        deviceId: "RIDA-1", limitAdTracking: true, animated: false
     }
 End Function
 
@@ -159,4 +164,71 @@ Sub testSkip()
     check("not complete", SolinnAds_IsComplete(ad, 14), false)
     ad.displaySeconds = invalid
     check("no display limit", SolinnAds_IsComplete(ad, 9999), false)
+End Sub
+
+Sub testUrlFormats()
+    s = baseState()
+    s.animated = true
+    s.deviceId = ""
+    s.installed = []
+    check("url formats", SolinnAds_Url(s, "menu"), "https://tvapi.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=menu&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&formats=image%2Canimated")
+    check("no formats on a still-only device", Instr(1, SolinnAds_Url(baseState(), "menu"), "formats="), 0)
+End Sub
+
+Function animatedBody(over as Object) as String
+    a = {
+        surface: "corner", width: 640, height: 360, format: "animated",
+        animationUrl: "https://tvapi.solinn.uk/a/x.webp", animationMimeType: "video/webp",
+        stillUrl: "https://tvapi.solinn.uk/i/still.webp", qrBox: { left: 350, top: 70, size: 270 }
+    }
+    a.Append(over)
+    return body(a)
+End Function
+
+Sub testAnimated()
+    ad = SolinnAds_Parse(animatedBody({}))
+    check("animated format", ad.format, "animated")
+    check("animated animation", ad.animation, { url: "https://tvapi.solinn.uk/a/x.webp", mimeType: "video/webp", loops: 3 })
+    check("animated still is the picture", ad.imageUrl, "https://tvapi.solinn.uk/i/still.webp")
+    check("animated qr box", ad.qrBox, { x: 350, y: 70, w: 270, h: 270 })
+    check("qr on screen from qrBox", SolinnAds_QrOnScreen(ad, SolinnAds_Frame(ad)), { x: 1506, y: 726, size: 270 })
+    lottie = SolinnAds_Parse(animatedBody({ animationMimeType: "video/lottie+json" }))
+    check("lottie", lottie.animation.mimeType, "video/lottie+json")
+    still = SolinnAds_Parse(body({}))
+    check("image format by default", still.format, "image")
+    check("image has no animation", still.animation, invalid)
+    check("image has no qr box", still.qrBox, invalid)
+    p = SolinnAds_Parse(animatedBody({ surface: "pause_panel", width: 640, height: 900, qrBox: { left: 160, top: 500, size: 320 } }))
+    check("status box follows qrBox", SolinnAds_StatusBox(p, SolinnAds_Frame(p)).bottom, 488)
+End Sub
+
+' An animated advert the SDK can't play still shows: its still, with the QR code drawn separately.
+Sub testAnimatedFallsBack()
+    check("mp4 not played", SolinnAds_Parse(animatedBody({ animationMimeType: "video/mp4" })).animation, invalid)
+    check("gif not played", SolinnAds_Parse(animatedBody({ animationMimeType: "image/gif" })).animation, invalid)
+    check("no url", SolinnAds_Parse(animatedBody({ animationUrl: "" })).animation, invalid)
+    ov = SolinnAds_Parse(animatedBody({ surface: "overlay", width: 1920, height: 1080 }))
+    check("overlay stays still", ov.animation, invalid)
+    check("overlay still keeps format", ov.format, "animated")
+    noStill = SolinnAds_Parse(animatedBody({ stillUrl: "" }))
+    check("no stillUrl uses imageUrl", noStill.imageUrl, "https://tvapi.solinn.uk/i/x.webp")
+    check("bad qrBox ignored", SolinnAds_Parse(animatedBody({ qrBox: { left: 1, top: 2 } })).qrBox, invalid)
+    check("video format rejected", SolinnAds_Parse(body({ format: "vast_video" })), invalid)
+End Sub
+
+Sub testCanAnimate()
+    check("current model", SolinnAds_CanAnimate("4850X", 40), true)
+    check("Littlefield", SolinnAds_CanAnimate("3700X", 10), false)
+    check("Roku TV Liberty", SolinnAds_CanAnimate("5000X", 10), false)
+    check("memory high", SolinnAds_CanAnimate("4850X", 80), false)
+    check("memory just under", SolinnAds_CanAnimate("4850X", 79), true)
+End Sub
+
+Sub testAnimationSteps()
+    check("downloading", SolinnAds_AnimationStep("downloading", false, 0, 3), "wait")
+    check("first frame", SolinnAds_AnimationStep("first", false, 0, 3), "show")
+    check("error", SolinnAds_AnimationStep("error", true, 0, 3), "fallback")
+    check("stop before play", SolinnAds_AnimationStep("stop", false, 0, 3), "wait")
+    check("loop again", SolinnAds_AnimationStep("stop", true, 1, 3), "again")
+    check("hold after the last loop", SolinnAds_AnimationStep("stop", true, 2, 3), "hold")
 End Sub

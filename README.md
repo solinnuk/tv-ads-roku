@@ -51,9 +51,15 @@ Adverts that take focus (overlay, pause panel) hold focus until dismissed and gi
 
 Adverts slide in from the nearest edge while fading in (0.25 s), and leave the same way (0.2 s); full-screen adverts only fade. Adverts that take focus show a status line along the bottom with the skip countdown and the call to action (above the QR code on the pause panel); it pulses once, 2 s in, to draw the eye. When a viewer presses OK on a QR advert, the code grows out of the advert to the middle of the screen (0.3 s) and shrinks back when they press Back (0.2 s). Setting `hideAd` removes the advert at once, with no animation. Every failure is silent: on an error or timeout nothing shows and your channel carries on.
 
+### Animated adverts
+
+Corner, bottom and pause-panel adverts can be animated: a short animated WebP or Lottie file played with Roku's `AnimatedImage` node, up to three loops, then it holds its last frame. The SDK asks for them (`formats=image,animated`) only when the device can play them: not on the models without `AnimatedImage` (Liberty, Littlefield, Austin, Briscoe, Ft. Worth, Gilbert, Amarillo), and not while the app uses 80 % or more of its memory limit. The still image always loads first and is what counts as the impression; the animation covers it once its first frame is ready, and if the animation fails the still stays. On full-screen surfaces animated adverts show their still.
+
+Roku advises one animation on screen at a time. Avoid running your own animations while an animated advert shows.
+
 ## Roku certification
 
-**Declare this SDK when you submit your channel.** Roku requires partners to disclose every non-Roku SDK or library that inserts video, audio or banner adverts, and may approve or refuse it (Roku advertising requirements, ADS 1.1). In the submission, say that the channel uses the TV House Ads SDK from SOLINN CLOUD LTD to show still-image adverts for your own apps, served from `tvapi.solinn.uk`, with no third-party demand and no video.
+**Declare this SDK when you submit your channel.** Roku requires partners to disclose every non-Roku SDK or library that inserts video, audio or banner adverts, and may approve or refuse it (Roku advertising requirements, ADS 1.1). In the submission, say that the channel uses the TV House Ads SDK from SOLINN CLOUD LTD to show image adverts for your own apps (stills, and animated WebP or Lottie on corner, bottom and pause-panel adverts), served from `tvapi.solinn.uk`, with no third-party demand and no video.
 
 Other rules this SDK follows for you:
 
