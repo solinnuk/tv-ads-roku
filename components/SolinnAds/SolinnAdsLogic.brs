@@ -127,6 +127,54 @@ Function SolinnAds_Frame(ad as Object) as Object
     return { x: 0, y: 0, w: 1920, h: 1080 }
 End Function
 
+' How an advert moves in and out: it slides "offset" px in from the nearest edge
+' while fading in, and leaves the same way. Full-screen surfaces only fade.
+Function SolinnAds_Motion(ad as Object) as Object
+    dx = 0 : dy = 0
+    if ad.surface = "corner" then
+        if ad.corner = "top_left" or ad.corner = "bottom_left" then dx = -48 else dx = 48
+    else if ad.surface = "bottom" then
+        dy = 48
+    else if ad.surface = "pause_panel" then
+        dx = 48
+    end if
+    return {
+        offset: [dx, dy], inSeconds: 0.25, outSeconds: 0.2,
+        pulseAfter: 2, pulseSeconds: 0.6, pulseScale: 1.08,
+        qrGrowSeconds: 0.3, qrShrinkSeconds: 0.2
+    }
+End Function
+
+' Where the small QR code is on screen, given the advert's frame from SolinnAds_Frame().
+Function SolinnAds_QrOnScreen(ad as Object, f as Object) as Object
+    q = SolinnAds_QrBox(ad.surface)
+    nominal = 1920
+    if ad.surface = "corner" or ad.surface = "pause_panel" then nominal = 640
+    if ad.surface = "bottom" then nominal = 1600
+    k = f.w / nominal
+    return { x: Int(f.x + q.x * k), y: Int(f.y + q.y * k), size: Int(q.w * k) }
+End Function
+
+' The status line on adverts that take focus: the skip countdown, then the call to action,
+' as on the other SDKs ("Skip in 3 · Press OK to get it").
+Function SolinnAds_StatusText(ad as Object, elapsed as Integer) as String
+    s = SolinnAds_SkipLabel(ad, elapsed)
+    if ad.ctaLabel <> "" then s = s + " " + Chr(183) + " " + ad.ctaLabel
+    return s
+End Function
+
+' Where the status line sits, in the surface's own pixels: left edge x, bottom edge y, the widest
+' it may be, and lines (0 = one line). On the pause panel the QR code fills the bottom middle, so the
+' line goes above it (bottom edge 12 px over it) and wraps to two lines, then truncates; upgrade
+' adverts have no QR code and keep it at the bottom. Same rule as the web, Android and tvOS SDKs.
+Function SolinnAds_StatusBox(ad as Object, f as Object) as Object
+    if ad.surface = "pause_panel" and ad.action.type <> "upgrade" then
+        k = f.w / 640
+        return { x: 24, bottom: Int(SolinnAds_QrBox("pause_panel").y * k) - 12, maxWidth: f.w - 48, lines: 2 }
+    end if
+    return { x: 24, bottom: f.h - 20, maxWidth: f.w - 48, lines: 0 }
+End Function
+
 Function SolinnAds_QrBox(surface as String) as Object
     if surface = "corner" then return { x: 356, y: 76, w: 260, h: 260 }
     if surface = "bottom" then return { x: 1320, y: 20, w: 260, h: 260 }

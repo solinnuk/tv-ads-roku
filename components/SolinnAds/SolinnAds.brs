@@ -12,7 +12,19 @@ Sub init()
     m.scrim = m.top.findNode("scrim")
     m.poster = m.top.findNode("poster")
     m.labelBg = m.top.findNode("labelBg")
-    m.skip = m.top.findNode("skip")
+    m.status = m.top.findNode("status")
+    m.statusBg = m.top.findNode("statusBg")
+    m.statusText = m.top.findNode("statusText")
+    m.enlargedBg = m.top.findNode("enlargedBg")
+    m.pulse = m.top.findNode("pulse")
+    m.qrGrow = m.top.findNode("qrGrow")
+    m.qrGrowMove = m.top.findNode("qrGrowMove")
+    m.qrGrowScale = m.top.findNode("qrGrowScale")
+    m.qrShrink = m.top.findNode("qrShrink")
+    m.qrShrinkMove = m.top.findNode("qrShrinkMove")
+    m.qrShrinkScale = m.top.findNode("qrShrinkScale")
+    m.qrShrinkFade = m.top.findNode("qrShrinkFade")
+    m.qrShrink.observeField("state", "onQrShrinkState")
     m.enlargedGroup = m.top.findNode("enlarged")
     m.bigQr = m.top.findNode("bigQr")
     m.shortUrl = m.top.findNode("shortUrl")
@@ -21,11 +33,22 @@ Sub init()
     m.tick.observeField("fire", "onTick")
     m.loadTimeout.observeField("fire", "onLoadTimeout")
     m.poster.observeField("loadStatus", "onLoadStatus")
+    m.enter = m.top.findNode("enter")
+    m.enterMove = m.top.findNode("enterMove")
+    m.leave = m.top.findNode("leave")
+    m.leaveMove = m.top.findNode("leaveMove")
+    m.leaveFade = m.top.findNode("leaveFade")
+    m.leave.observeField("state", "onLeaveState")
     m.ad = invalid
     m.pending = invalid
     m.isEnlarged = false
     m.ctaSent = false
     m.prevFocus = invalid
+    ' shown: an advert is on screen and counted. leaving: the frame is still fading out after one.
+    m.shown = false
+    m.leaving = false
+    ' shrinking: the enlarged QR code is still animating back into the advert.
+    m.shrinking = false
 End Sub
 
 Sub readOptions()
@@ -72,6 +95,7 @@ Sub onFetched()
         m.top.result = false
         return
     end if
+    clearFrame()
     m.ad = ad
     m.ctaSent = false
     m.isEnlarged = false
@@ -81,14 +105,30 @@ Sub onFetched()
     m.poster.width = f.w
     m.poster.height = f.h
     m.labelBg.translation = [f.x + 16, f.y + 16]
-    m.skip.translation = [f.x + f.w - 436, f.y + f.h - 56]
+    m.f = f
+    m.statusBox = SolinnAds_StatusBox(ad, f)
+    if ad.surface = "overlay" or ad.surface = "screensaver" then
+        m.statusText.font = "font:MediumSystemFont"
+    else
+        m.statusText.font = "font:SmallestSystemFont"
+    end if
+    if m.statusBox.lines > 0 then
+        m.statusText.width = m.statusBox.maxWidth - 28
+        m.statusText.wrap = true
+        m.statusText.maxLines = m.statusBox.lines
+        m.statusText.ellipsizeOnBoundary = true
+    else
+        m.statusText.width = 0
+        m.statusText.wrap = false
+        m.statusText.maxLines = 0
+    end if
     m.scrim.visible = ad.surface = "overlay" or ad.surface = "screensaver"
     m.poster.uri = ad.imageUrl
     m.loadTimeout.control = "start"
 End Sub
 
 Sub onLoadStatus()
-    if m.ad = invalid or m.frame.visible then return
+    if m.ad = invalid or m.shown then return
     if m.poster.loadStatus = "ready" then
         m.loadTimeout.control = "stop"
         showAd()
@@ -100,15 +140,27 @@ Sub onLoadStatus()
 End Sub
 
 Sub onLoadTimeout()
-    if m.ad <> invalid and not m.frame.visible then
+    if m.ad <> invalid and not m.shown then
         reset()
         m.top.result = false
     end if
 End Sub
 
 Sub showAd()
+    m.shown = true
+    motion = SolinnAds_Motion(m.ad)
+    m.frame.opacity = 0
+    m.frame.translation = motion.offset
+    m.enterMove.keyValue = [motion.offset, [0, 0]]
+    m.enter.duration = motion.inSeconds
     m.frame.visible = true
-    updateSkip()
+    m.enter.control = "start"
+    updateStatus()
+    if m.ad.takesFocus and m.ad.ctaLabel <> "" then
+        m.pulse.delay = motion.pulseAfter
+        m.pulse.duration = motion.pulseSeconds
+        m.pulse.control = "start"
+    end if
     if m.ad.takesFocus then
         m.prevFocus = focusedLeaf()
         m.top.setFocus(true)
@@ -127,16 +179,27 @@ Function focusedLeaf() as Dynamic
     return node
 End Function
 
-Sub updateSkip()
+' Sets the status line's text, sizes its backing to fit, and keeps it bottom-anchored in its box.
+Sub updateStatus()
     if m.ad = invalid then return
-    m.skip.visible = m.ad.takesFocus
-    m.skip.text = SolinnAds_SkipLabel(m.ad, m.elapsed)
+    m.status.visible = m.ad.takesFocus
+    if not m.ad.takesFocus then return
+    sb = m.statusBox
+    m.statusText.text = SolinnAds_StatusText(m.ad, m.elapsed)
+    r = m.statusText.boundingRect()
+    w = r.width + 28
+    if w > sb.maxWidth then w = sb.maxWidth
+    h = r.height + 12
+    m.statusBg.width = w
+    m.statusBg.height = h
+    m.status.translation = [m.f.x + sb.x, m.f.y + sb.bottom - h]
+    m.status.scaleRotateCenter = [w / 2, h / 2]
 End Sub
 
 Sub onTick()
     if m.ad = invalid then return
     m.elapsed = m.elapsed + 1
-    updateSkip()
+    updateStatus()
     if not m.isEnlarged and SolinnAds_IsComplete(m.ad, m.elapsed) then finish("complete")
 End Sub
 
@@ -154,10 +217,23 @@ Sub report(eventType as String)
 End Sub
 
 ' eventType "" removes the advert without reporting (the app hid it).
-Sub finish(eventType as String)
+' animate false removes it at once, for when the channel itself is leaving the screen.
+Sub finish(eventType as String, animate = true as Boolean)
     if eventType <> "" then report(eventType)
     restoreFocus()
+    animate = animate and m.shown and m.ad <> invalid
+    if animate then
+        ' From here the advert is gone as far as the SDK and the app are concerned; only the picture lingers.
+        ' Set leaving first so reset() leaves the frame for the fade-out.
+        motion = SolinnAds_Motion(m.ad)
+        m.enter.control = "stop"
+        m.leaveMove.keyValue = [m.frame.translation, motion.offset]
+        m.leaveFade.keyValue = [m.frame.opacity, 0.0]
+        m.leave.duration = motion.outSeconds
+        m.leaving = true
+    end if
     reset()
+    if animate then m.leave.control = "start"
 End Sub
 
 Sub restoreFocus()
@@ -165,17 +241,77 @@ Sub restoreFocus()
     m.prevFocus = invalid
 End Sub
 
+' Clears the advert's state. The frame is cleared by clearFrame(), now or after the fade-out.
 Sub reset()
     m.tick.control = "stop"
-    m.frame.visible = false
+    m.qrGrow.control = "stop"
+    m.qrShrink.control = "stop"
+    m.shrinking = false
     m.enlargedGroup.visible = false
-    m.poster.uri = ""
     m.ad = invalid
+    m.shown = false
     m.isEnlarged = false
+    if not m.leaving then clearFrame()
+End Sub
+
+Sub clearFrame()
+    m.leaving = false
+    m.enter.control = "stop"
+    m.leave.control = "stop"
+    m.pulse.control = "stop"
+    m.status.scale = [1, 1]
+    m.frame.visible = false
+    m.frame.opacity = 1
+    m.frame.translation = [0, 0]
+    m.poster.uri = ""
+End Sub
+
+Sub onLeaveState()
+    if m.leaving and m.leave.state = "stopped" then clearFrame()
+End Sub
+
+' Grows the QR code out of its place in the advert to the middle of the screen.
+Sub enlargeQr()
+    m.qrShrink.control = "stop"
+    m.shrinking = false
+    motion = SolinnAds_Motion(m.ad)
+    small = SolinnAds_QrOnScreen(m.ad, m.f)
+    k = small.size / 640
+    m.qrGrowMove.keyValue = [[small.x, small.y], [640, 140]]
+    m.qrGrowScale.keyValue = [[k, k], [1, 1]]
+    m.qrGrow.duration = motion.qrGrowSeconds
+    m.bigQr.translation = [small.x, small.y]
+    m.bigQr.scale = [k, k]
+    m.enlargedBg.opacity = 0
+    m.enlargedGroup.visible = true
+    m.isEnlarged = true
+    m.qrGrow.control = "start"
+End Sub
+
+' Sends the QR code back into the advert, from wherever the grow animation got to.
+Sub shrinkQr()
+    m.isEnlarged = false
+    m.qrGrow.control = "stop"
+    motion = SolinnAds_Motion(m.ad)
+    small = SolinnAds_QrOnScreen(m.ad, m.f)
+    k = small.size / 640
+    m.qrShrinkMove.keyValue = [m.bigQr.translation, [small.x, small.y]]
+    m.qrShrinkScale.keyValue = [m.bigQr.scale, [k, k]]
+    m.qrShrinkFade.keyValue = [m.enlargedBg.opacity, 0.0]
+    m.qrShrink.duration = motion.qrShrinkSeconds
+    m.shrinking = true
+    m.qrShrink.control = "start"
+End Sub
+
+Sub onQrShrinkState()
+    if m.shrinking and m.qrShrink.state = "stopped" then
+        m.shrinking = false
+        m.enlargedGroup.visible = false
+    end if
 End Sub
 
 Sub onHide()
-    if m.ad <> invalid then finish("")
+    if m.ad <> invalid then finish("", false)
 End Sub
 
 Sub doCta()
@@ -191,27 +327,22 @@ Sub doCta()
     else if action.type = "qr" then
         m.bigQr.uri = action.qrUrl
         m.shortUrl.text = action.shortUrl
-        m.enlargedGroup.visible = true
-        m.isEnlarged = true
+        enlargeQr()
     end if
 End Sub
 
 Function onKeyEvent(key as String, press as Boolean) as Boolean
-    if not press or m.ad = invalid or not m.frame.visible then return false
+    if not press or m.ad = invalid or not m.shown then return false
     r = SolinnAds_OnKey(m.ad, key, m.elapsed, m.isEnlarged)
     if r = "pass" then return false
     if r = "dismiss" then finish("dismiss")
     if r = "cta" then
         if m.ctaSent and m.ad.action.type = "qr" then
-            m.enlargedGroup.visible = true
-            m.isEnlarged = true
+            enlargeQr()
         else
             doCta()
         end if
     end if
-    if r = "shrink" then
-        m.enlargedGroup.visible = false
-        m.isEnlarged = false
-    end if
+    if r = "shrink" then shrinkQr()
     return true
 End Function
