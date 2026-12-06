@@ -1,6 +1,6 @@
 {
   "name": "@solinn/tv-ads-roku",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "TV House Ads SceneGraph component for Roku channels.",
   "license": "UNLICENSED",

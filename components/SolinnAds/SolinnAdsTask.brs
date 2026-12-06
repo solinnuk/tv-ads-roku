@@ -7,7 +7,6 @@ Sub execute()
     port = CreateObject("roMessagePort")
     xfer = CreateObject("roUrlTransfer")
     xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    xfer.InitClientCertificates()
     xfer.SetMessagePort(port)
     xfer.SetUrl(m.top.url)
     m.top.status = 0
