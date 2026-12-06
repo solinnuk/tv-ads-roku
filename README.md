@@ -47,7 +47,7 @@ The component is configured through fields, not functions:
 | `upgrade` | Set by the SDK when the viewer presses OK on an upgrade advert. |
 | `hideAd` | Set `true` when your channel leaves the screen. |
 
-Adverts that take focus (overlay, pause panel, screensaver) hold focus until dismissed and give it back to the node that had it. Corner and bottom adverts never take focus.
+Adverts that take focus (overlay, pause panel) hold focus until dismissed and give it back to the node that had it. Corner and bottom adverts never take focus.
 
 Adverts slide in from the nearest edge while fading in (0.25 s), and leave the same way (0.2 s); full-screen adverts only fade. Adverts that take focus show a status line along the bottom with the skip countdown and the call to action (above the QR code on the pause panel); it pulses once, 2 s in, to draw the eye. When a viewer presses OK on a QR advert, the code grows out of the advert to the middle of the screen (0.3 s) and shrinks back when they press Back (0.2 s). Setting `hideAd` removes the advert at once, with no animation. Every failure is silent: on an error or timeout nothing shows and your channel carries on.
 
@@ -57,9 +57,19 @@ Corner, bottom and pause-panel adverts can be animated: a short animated WebP or
 
 Roku advises one animation on screen at a time. Avoid running your own animations while an animated advert shows.
 
+## Roku certification
+
+**Declare this SDK when you submit your channel.** Roku requires partners to disclose every non-Roku SDK or library that inserts video, audio or banner adverts, and may approve or refuse it (Roku advertising requirements, ADS 1.1). In the submission, say that the channel uses the TV House Ads SDK from SOLINN CLOUD LTD to show image adverts for your own apps (stills, and animated WebP or Lottie on corner, bottom and pause-panel adverts), served from `tvapi.solinn.uk`, with no third-party demand and no video.
+
+Other rules this SDK follows for you:
+
+- No screensaver. Roku only allows screensavers in standalone screensaver apps (certification 4.5), so the server never sends the `screensaver` surface to Roku apps.
+- No deprecated network calls: the SDK doesn't use `InitClientCertificates()`, which Roku's Static Analysis blocks from 1 April 2027.
+- Back returns focus to your channel, and every failure is silent.
+
 ## Status
 
-Version 1.0.0, pre-certification: the logic is unit-tested, but on-device certification is not finished yet.
+Version 1.0.1, pre-certification: the logic is unit-tested, but on-device certification is not finished yet.
 
 ## Development
 

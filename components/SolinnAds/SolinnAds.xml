@@ -6,7 +6,7 @@
     <field id="tier" type="string" value="free" />
     <field id="kids" type="boolean" value="false" />
     <field id="sandboxKey" type="string" />
-    <field id="endpoint" type="string" value="https://ads.solinn.uk" />
+    <field id="endpoint" type="string" value="https://tvapi.solinn.uk" />
     <field id="installedApps" type="array" />
     <!-- Set to launch, menu, pause, level_complete, game_over, idle or gameplay. -->
     <field id="moment" type="string" alwaysNotify="true" onChange="onMoment" />

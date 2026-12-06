@@ -30,7 +30,7 @@ End Sub
 Function baseState() as Object
     return {
         appKey: "quiz-roku-a1b2", tier: "premium", kids: false, sandboxKey: "",
-        endpoint: "https://ads.solinn.uk/", session: "11111111-2222-3333-4444-555555555555",
+        endpoint: "https://tvapi.solinn.uk/", session: "11111111-2222-3333-4444-555555555555",
         seconds: 42, last: "", installed: ["puzzle-roku-c3d4"],
         deviceId: "RIDA-1", limitAdTracking: true, animated: false
     }
@@ -38,12 +38,12 @@ End Function
 
 Sub testUrl()
     u = SolinnAds_Url(baseState(), "menu")
-    check("url", u, "https://ads.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=menu&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&has=puzzle-roku-c3d4&device=RIDA-1&lat=1")
+    check("url", u, "https://tvapi.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=menu&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&has=puzzle-roku-c3d4&device=RIDA-1&lat=1")
     s = baseState()
     s.last = "ad_9"
     s.installed = []
     s.limitAdTracking = false
-    check("url last", SolinnAds_Url(s, "pause"), "https://ads.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=pause&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&last=ad_9&device=RIDA-1")
+    check("url last", SolinnAds_Url(s, "pause"), "https://tvapi.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=pause&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&last=ad_9&device=RIDA-1")
 End Sub
 
 Sub testUrlKids()
@@ -57,14 +57,14 @@ Sub testUrlSandbox()
     s.sandboxKey = "sbx_abc"
     s.deviceId = ""
     s.installed = []
-    check("sandbox", SolinnAds_Url(s, "game_over"), "https://ads.solinn.uk/v1/ad?app=sbx_abc&moment=game_over&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&for=quiz-roku-a1b2")
+    check("sandbox", SolinnAds_Url(s, "game_over"), "https://tvapi.solinn.uk/v1/ad?app=sbx_abc&moment=game_over&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&for=quiz-roku-a1b2")
 End Sub
 
 Function body(over as Object) as String
     a = {
-        id: "ad_1", surface: "overlay", corner: "bottom_right", imageUrl: "https://ads.solinn.uk/i/x.webp",
+        id: "ad_1", surface: "overlay", corner: "bottom_right", imageUrl: "https://tvapi.solinn.uk/i/x.webp",
         width: 1920, height: 1080, displaySeconds: 15, skippableAfterSeconds: 5, ctaLabel: "Press OK to get it",
-        action: { type: "qr", qrUrl: "https://ads.solinn.uk/q/v.png", shortUrl: "https://go.solinn.uk/x?s=k" },
+        action: { type: "qr", qrUrl: "https://tvapi.solinn.uk/q/v.png", shortUrl: "https://go.solinn.uk/x?s=k" },
         impressionToken: "tok"
     }
     a.Append(over)
@@ -171,7 +171,7 @@ Sub testUrlFormats()
     s.animated = true
     s.deviceId = ""
     s.installed = []
-    check("url formats", SolinnAds_Url(s, "menu"), "https://ads.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=menu&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&formats=image%2Canimated")
+    check("url formats", SolinnAds_Url(s, "menu"), "https://tvapi.solinn.uk/v1/ad?app=quiz-roku-a1b2&moment=menu&tier=premium&session=11111111-2222-3333-4444-555555555555&t=42&formats=image%2Canimated")
     check("no formats on a still-only device", Instr(1, SolinnAds_Url(baseState(), "menu"), "formats="), 0)
 End Sub
 
@@ -211,7 +211,7 @@ Sub testAnimatedFallsBack()
     check("overlay stays still", ov.animation, invalid)
     check("overlay still keeps format", ov.format, "animated")
     noStill = SolinnAds_Parse(animatedBody({ stillUrl: "" }))
-    check("no stillUrl uses imageUrl", noStill.imageUrl, "https://ads.solinn.uk/i/x.webp")
+    check("no stillUrl uses imageUrl", noStill.imageUrl, "https://tvapi.solinn.uk/i/x.webp")
     check("bad qrBox ignored", SolinnAds_Parse(animatedBody({ qrBox: { left: 1, top: 2 } })).qrBox, invalid)
     check("video format rejected", SolinnAds_Parse(body({ format: "vast_video" })), invalid)
 End Sub
