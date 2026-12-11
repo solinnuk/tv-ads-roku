@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "private": true,
   "description": "TV House Ads SceneGraph component for Roku channels.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "engines": {
