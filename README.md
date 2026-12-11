@@ -79,3 +79,9 @@ Unit tests for the logic run in the `brs` interpreter:
 pnpm install
 pnpm test
 ```
+
+## Licence
+
+MIT, © SOLINN CLOUD LTD. See [LICENSE](LICENSE). The SDK only shows adverts from TV House Ads, which needs an app key from [app.solinn.uk](https://app.solinn.uk).
+
+Using an AI coding assistant? Point it at the step-by-step guide at https://app.solinn.uk/docs/roku.md.
