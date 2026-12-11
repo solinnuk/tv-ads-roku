@@ -25,4 +25,14 @@ for (const f of ["SolinnAds.brs", "SolinnAdsTask.brs"]) {
     process.exit(1);
   }
 }
+// The certification harness channel in sample/ must parse too.
+for (const f of ["sample/source/main.brs", "sample/components/HarnessScene.brs"]) {
+  const p = spawnSync(bin, [join(root, f)], { encoding: "utf8" });
+  const o = (p.stdout ?? "") + (p.stderr ?? "");
+  if (p.status !== 0 || /\.brs\(\d+/.test(o)) {
+    process.stdout.write(o);
+    console.error(`${f} doesn't parse`);
+    process.exit(1);
+  }
+}
 console.log("SceneGraph scripts parse");

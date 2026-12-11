@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="HarnessScene" extends="Scene">
+  <interface>
+    <!-- Set by main.brs from ECP input: { moment, kids, sandbox, tier, burst }. -->
+    <field id="command" type="assocarray" alwaysNotify="true" onChange="onCommand" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/HarnessConfig.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HarnessScene.brs" />
+  <children>
+    <Rectangle width="1920" height="1080" color="0x1B2230FF" />
+    <Label text="TV House Ads · Roku SDK harness" translation="[96,64]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+    <LabelList id="menu" translation="[96,160]" itemSize="[640,56]" focusBitmapBlendColor="0x3B82F6FF" />
+    <Label id="state" translation="[800,160]" width="1000" wrap="true" color="0xCCCCCCFF" />
+    <Label id="log" translation="[800,420]" width="1000" height="560" wrap="true" color="0xFFFFFFFF" font="font:SmallSystemFont" />
+    <Timer id="watch" repeat="true" duration="0.25" />
+    <Timer id="burstTimer" repeat="true" duration="0.1" />
+    <!-- Last child, so adverts draw on top. -->
+    <SolinnAds id="ads" />
+  </children>
+</component>

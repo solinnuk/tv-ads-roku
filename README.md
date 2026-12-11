@@ -79,3 +79,5 @@ Unit tests for the logic run in the `brs` interpreter:
 pnpm install
 pnpm test
 ```
+
+For on-device certification, `sample/` has a harness channel with an ECP-driven smoke test; see [sample/README.md](sample/README.md).
